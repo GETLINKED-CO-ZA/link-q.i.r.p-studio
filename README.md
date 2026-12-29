@@ -18,6 +18,7 @@ Add these under Project → Settings → Environment Variables:
 - `BREVO_API_KEY`: your Brevo API key. Keep it here only, never in browser code.
 - `BREVO_SENDER_EMAIL`: an authenticated sender address in Brevo, e.g. `office@getlinked.co.za`.
 - `BLOB_READ_WRITE_TOKEN`: created when you connect a Vercel Blob store to this project.
+- `PUBLIC_SITE_URL` (optional): your live address, e.g. `https://studio.example.com`. Emails load the logo from here. Without it, the Vercel production address is used.
 
 Redeploy after adding environment variables.
 
