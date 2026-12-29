@@ -1,6 +1,6 @@
 import PDFDocument from 'pdfkit';
 import { readFileSync } from 'node:fs';
-import { labels, help, money, shortDate } from './_content.js';
+import { labels, help, bank, money, shortDate } from './_content.js';
 
 const asset=name=>readFileSync(new URL(`../assets/${name}`,import.meta.url));
 const C={wine:'#7b1c1c',teal:'#1b7b61',gold:'#d4af37',ink:'#252525',muted:'#6f6963',ivory:'#f8f5ef',line:'#e9e3da',white:'#ffffff'};
@@ -89,7 +89,7 @@ export function pdfBuffer(p){
       // Totals
       y+=14;ensure(105);
       const tx=R-230;
-      for(const [label,value] of [['Subtotal',p.sub],['Discount',p.discount],['VAT / Tax',p.tax]]){
+      for(const [label,value] of [['Subtotal',p.sub],['Discount',p.discount],[p.taxRate?`VAT (${p.taxRate}%)`:'VAT / Tax',p.tax]]){
         text(label,tx+14,y,{color:C.muted,lineBreak:false});
         text(money(value),tx,y,{width:216,align:'right'});y+=16;
       }
@@ -97,7 +97,15 @@ export function pdfBuffer(p){
       text('TOTAL',tx+14,y+17,{font:BOLD,size:9,color:C.gold,characterSpacing:1.5,lineBreak:false});
       let ts=18;while(ts>10&&d.font('SerifBold').fontSize(ts).widthOfString(money(p.total))>150)ts--;
       text(money(p.total),tx+60,y+22-ts*.62,{font:'SerifBold',size:ts,color:C.white,width:156,align:'right',features:['lnum'],lineBreak:false});
-      y+=62;
+      y+=54;
+      if(p.payUrl){
+        ensure(58);box(tx,y,230,32,C.teal);
+        text(p.payLabel,tx,y+10,{font:BOLD,size:11,color:C.white,width:230,align:'center',lineBreak:false});
+        d.link(tx,y,230,32,p.payUrl);
+        text('Secure payment via Paystack',tx,y+37,{size:7.5,color:C.muted,width:230,align:'center',lineBreak:false});
+        y+=50;
+      }
+      y+=8;
 
       // Notes
       if(p.notes){
@@ -107,6 +115,14 @@ export function pdfBuffer(p){
         text(p.notes,L,y+13,{width:W,lineGap:2});
         if(d.bufferedPageRange().count>before)topBand();
         y=d.y+16;
+      }
+
+      // EFT details, three per row
+      if(['quotation','invoice','payment-reminder'].includes(p.type)){
+        ensure(92);text('EFT BANK DETAILS',L,y,{font:BOLD,size:7.5,color:C.teal,characterSpacing:.8});
+        [...bank,['Payment reference',p.reference]].forEach(([k,v],i)=>{const x=L+(i%3)*(W/3),yy=y+14+Math.floor(i/3)*24;
+          text(k,x,yy,{size:7.5,color:C.muted,lineBreak:false});text(v,x,yy+10,{font:BOLD,size:9,width:W/3-8})});
+        y+=92;
       }
 
       // Instructions for this document type
