@@ -1,0 +1,9 @@
+{
+  "name": "link-document-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {"dev": "vercel dev"},
+  "dependencies": {"@vercel/blob": "^2.0.0", "pdfkit": "^0.17.2"},
+  "devDependencies": {"vercel": "^41.0.0"}
+}
