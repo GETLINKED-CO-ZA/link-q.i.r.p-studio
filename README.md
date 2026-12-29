@@ -18,6 +18,7 @@ Add these under Project → Settings → Environment Variables:
 - `BREVO_API_KEY`: your Brevo API key. Keep it here only, never in browser code.
 - `BREVO_SENDER_EMAIL`: an authenticated sender address in Brevo, e.g. `office@getlinked.co.za`.
 - `BLOB_READ_WRITE_TOKEN`: created when you connect a Vercel Blob store to this project.
+- `PAYSTACK_SECRET_KEY`: from Paystack → Settings → API Keys & Webhooks. Test with `sk_test_…` first, then use `sk_live_…`. Adds the Pay button to quotations, invoices and payment reminders. In the same Paystack screen set the Webhook URL to `https://YOUR-SITE/api/pay`.
 - `PUBLIC_SITE_URL` (optional): your live address, e.g. `https://studio.example.com`. Emails load the logo from here. Without it, the Vercel production address is used.
 
 Redeploy after adding environment variables.
@@ -33,7 +34,7 @@ Redeploy after adding environment variables.
 ## Important setup notes
 
 - Brevo must have the sender address verified. The app sends the client email(s) as one email and a separate founder email, both with the same PDF attached.
-- The app does not calculate VAT automatically. Tax is zero unless an authorised user enters an amount. Confirm VAT registration and invoice requirements before using it for tax invoices.
+- Enter VAT as a percentage; it is applied after the discount. It is zero unless entered. Confirm VAT registration and invoice requirements before using it for tax invoices.
 - The reference logic distinguishes repeat documents for the same client/date with `.2`, `.3`, etc. For production use with several people creating documents simultaneously, a transactional sequence store should replace the current list-based sequence check to prevent rare duplicate-number collisions.
 - The register stores sent-document metadata in Blob. The PDF is attached to the emails; this initial version does not retain a second PDF archive in Blob.
 - The workbook's three original sheets informed the quotation, invoice and receipt fields and instruction copy. Payout and reminder templates are new layouts because the supplied workbook contains only those three sheets.
