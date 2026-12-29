@@ -19,6 +19,7 @@ Add these under Project → Settings → Environment Variables:
 - `BREVO_SENDER_EMAIL`: an authenticated sender address in Brevo, e.g. `office@getlinked.co.za`.
 - `BLOB_READ_WRITE_TOKEN`: created when you connect a Vercel Blob store to this project.
 - `PAYSTACK_SECRET_KEY`: from Paystack → Settings → API Keys & Webhooks. Test with `sk_test_…` first, then use `sk_live_…`. Adds the Pay button to quotations, invoices and payment reminders. In the same Paystack screen set the Webhook URL to `https://YOUR-SITE/api/pay`.
+- After a successful Paystack payment, a receipt is emailed automatically to the client and the founder (the webhook above makes this reliable).
 - `PUBLIC_SITE_URL` (optional): your live address, e.g. `https://studio.example.com`. Emails load the logo from here. Without it, the Vercel production address is used.
 
 Redeploy after adding environment variables.
