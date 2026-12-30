@@ -1,6 +1,6 @@
 import PDFDocument from 'pdfkit';
 import { readFileSync } from 'node:fs';
-import { labels, help, bank, money, shortDate } from './_content.js';
+import { labels, help, bank, money, shortDate, regNo } from './_content.js';
 
 const asset=name=>readFileSync(new URL(`../assets/${name}`,import.meta.url));
 const C={wine:'#7b1c1c',teal:'#1b7b61',gold:'#d4af37',ink:'#252525',muted:'#6f6963',ivory:'#f8f5ef',line:'#e9e3da',white:'#ffffff'};
@@ -43,6 +43,7 @@ export function pdfBuffer(p){
       let size=23;while(size>13&&d.font('SerifBold').fontSize(size).widthOfString(title)>270)size--;
       text(title,L+80,63-size,{font:'SerifBold',size,color:C.wine,lineBreak:false});
       text('We’re the LINK',L+80,72,{font:'Serif',size:11,color:C.teal,lineBreak:false});
+      text(`Reg. no: ${regNo}`,L+80,89,{size:8,color:C.muted,lineBreak:false});
       text('REFERENCE',R-160,35,{font:BOLD,size:7,color:C.muted,width:160,align:'right',characterSpacing:1});
       text(p.reference,R-160,46,{font:BOLD,size:10,width:160,align:'right'});
       text('DATE',R-160,69,{font:BOLD,size:7,color:C.muted,width:160,align:'right',characterSpacing:1});
@@ -89,7 +90,7 @@ export function pdfBuffer(p){
       // Totals
       y+=14;ensure(105);
       const tx=R-230;
-      for(const [label,value] of [['Subtotal',p.sub],['Discount',p.discount],[p.taxRate?`VAT (${p.taxRate}%)`:'VAT / Tax',p.tax]]){
+      for(const [label,value] of [['Subtotal',p.sub],['Discount',p.discount],...(p.taxRate?[[`VAT (${p.taxRate}%)`,p.tax]]:[])]){
         text(label,tx+14,y,{color:C.muted,lineBreak:false});
         text(money(value),tx,y,{width:216,align:'right'});y+=16;
       }
