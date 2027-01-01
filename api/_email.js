@@ -9,7 +9,7 @@ export function siteURL(req){
 // Layout follows the LINK master email template.
 export function emailHTML(p,site){
   // PNG copy of the template's logo: many email apps block inline SVG.
-  const logo=(size,margin)=>site?`<img src="${esc(site)}/assets/link-email-emblem.png" width="${size}" height="${size}" alt="LINK logo" style="display:block;${margin};border:0">`:'';
+  const logo=(size,margin)=>site?`<img src="${esc(site)}/assets/link-email-emblem-v2.png" width="${size}" height="${size}" alt="LINK logo" style="display:block;${margin};border:0">`:'';
   const heading=String(p.subject||labels[p.type]).replace(/\s*\|\s*(GET )?LINK\s*$/i,'');
   const row=(k,v,big)=>`<tr><td style="padding:9px 0;border-bottom:1px solid #e9e4dc;font-size:12px;color:#756e65">${k}</td><td align="right" style="padding:9px 0;border-bottom:1px solid #e9e4dc;font-weight:bold;${big?"font-family:Georgia,'Times New Roman',serif;font-size:20px;color:#7b1c1c":'font-size:13px;color:#49433d'}">${esc(v)}</td></tr>`;
   const content=`<p style="margin:0 0 16px">Hello ${esc(p.contactPerson||p.clientName||'there')},</p>
