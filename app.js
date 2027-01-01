@@ -11,7 +11,7 @@ function totals(){let sub=getRows().reduce((a,x)=>a+x.quantity*x.amount,0),disco
 function addRow(v={}){let r=document.createElement('div');r.className='product product-row';r.innerHTML='<input class="desc" placeholder="Description"><input class="qty" type="number" min="0" step="1" placeholder="1"><input class="amount" type="number" min="0" step="0.01" placeholder="0.00"><input class="pnotes" placeholder="Optional"><button class="remove" title="Remove">×</button>';r.querySelector('.desc').value=v.description||'';r.querySelector('.qty').value=v.quantity??1;r.querySelector('.amount').value=v.amount??'';r.querySelector('.pnotes').value=v.notes||'';r.querySelectorAll('input').forEach(i=>i.addEventListener('input',updateTotal));r.querySelector('button').onclick=()=>{r.remove();updateTotal()};$('products').append(r)}
 function updateTotal(){const t=totals();$('runningTotal').textContent=(t.taxRate?`VAT ${money(t.tax)}  •  `:'')+'Total: '+money(t.total)}
 function setStep(n){['typePanel','detailsPanel','emailPanel','previewPanel'].forEach((id,i)=>$(id).classList.toggle('hidden',i!==n-1));['s1','s2','s3','s4'].forEach((id,i)=>$(id).classList.toggle('active',i===n-1));}
-function payload(){return{type:$('docType').value,date:$('docDate').value,clientType:$('clientType').value,clientName:$('clientName').value.trim(),contactPerson:$('contactPerson').value.trim(),contactNumber:$('contactNumber').value.trim(),clientEmail:$('clientEmail').value.trim(),paymentType:$('paymentType').value,serviceName:$('serviceName').value.trim(),serviceDate:$('serviceDate').value,serviceTime:$('serviceTime').value,serviceLocation:$('serviceLocation').value.trim(),notes:$('notes').value.trim(),items:getRows(),...totals(),recipients:$('recipients').value.split(/[;,\n]+/).map(x=>x.trim()).filter(Boolean),subject:$('emailSubject').value.trim(),message:$('emailMessage').value.trim()}}
+function payload(){return{type:$('docType').value,date:$('docDate').value,clientType:$('clientType').value,clientName:$('clientName').value.trim(),contactPerson:$('contactPerson').value.trim(),contactNumber:$('contactNumber').value.trim(),clientEmail:$('clientEmail').value.trim(),paymentType:$('paymentType').value,serviceName:$('serviceName').value.trim(),serviceDate:$('serviceDate').value,serviceTime:$('serviceTime').value,serviceLocation:$('serviceLocation').value.trim(),notes:$('notes').value.trim(),items:getRows(),...totals(),recipients:[...emails],subject:$('emailSubject').value.trim(),message:$('emailMessage').value.trim()}}
 function refCode(p){let name=(p.clientName||p.contactPerson||'CLIENT').replace(/[^a-zA-Z0-9 ]/g,' ').trim().split(/\s+/);let code=(name.length>1?name.map(x=>x[0]).join(''):name[0].slice(0,3)).toUpperCase().slice(0,3);let base=`LINK-${code}-${dateISO(p.date)}`;let used=records.map(x=>String(x.reference||'').replace(/-R$/,'')).filter(r=>r.replace(/\.\d+-/,'-')===base).map(r=>Number(/\.(\d+)-/.exec(r)?.[1]||1));return used.length?base.replace(/-(\d{2}\.\d{2}\.\d{2})$/,`.${Math.max(...used)+1}-$1`):base}
 function previewHTML(p,ref){let rows=p.items.map(x=>`<tr><td>${esc(x.description)}</td><td class="num">${x.quantity}</td><td class="num">${money(x.amount)}</td><td>${esc(x.notes)}</td><td class="num">${money(x.quantity*x.amount)}</td></tr>`).join('');
 const fields=[[p.clientType==='company'?'COMPANY':'CLIENT',p.clientName],['CONTACT PERSON',p.contactPerson],['CONTACT NUMBER',p.contactNumber],['SERVICE / PROJECT',p.serviceName],['SERVICE START',`${dateISO(p.serviceDate)} ${p.serviceTime}`.trim()],['LOCATION',p.serviceLocation],['PAYMENT TYPE',p.paymentType==='monthly'?'Monthly':'Once-off']];
@@ -64,3 +64,54 @@ window.addEventListener('hashchange',showPage);
 $('adminBtn').onclick=()=>{location.hash='admin'};
 $('backStudio').onclick=()=>{location.hash=''};
 $('refreshHistory').onclick=loadHistory;$('exportHistory').onclick=()=>{let rows=[['Reference','Type','Date','Client','Total','Recipient','Status'],...records.map(x=>[x.reference,x.typeLabel||x.type,x.date,x.clientName,x.total,x.recipients?.join('; '),x.status])];let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='LINK-document-register.csv';a.click();URL.revokeObjectURL(a.href)};
+
+// Email tags: the contact email is added automatically.
+var emails=[],autoEmail='';
+const splitEmails=s=>String(s).split(/[;,\s]+/).filter(Boolean);
+function renderEmails(){$('chips').innerHTML='';emails.forEach(e=>{const c=document.createElement('span');c.style.cssText='background:#f3f0eb;border-radius:20px;padding:6px 8px 6px 14px;font-size:13px';c.textContent=e;const x=document.createElement('button');x.className='remove';x.textContent='×';x.setAttribute('aria-label','Remove '+e);x.onclick=()=>{emails=emails.filter(v=>v!==e);renderEmails()};c.append(' ',x);$('chips').append(c)})}
+function addEmails(s){for(const e of splitEmails(s))if(!emails.some(v=>v.toLowerCase()===e.toLowerCase()))emails.push(e);renderEmails()}
+function syncEmail(){const v=$('clientEmail').value.trim();if(v===autoEmail)return;emails=emails.filter(e=>e!==autoEmail);autoEmail=v;addEmails(v)}
+$('clientEmail').addEventListener('change',syncEmail);
+$('toEmail').addEventListener('click',syncEmail);
+const takeNewEmail=()=>{addEmails($('newEmail').value);$('newEmail').value=''};
+$('addEmail').onclick=takeNewEmail;
+$('newEmail').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();takeNewEmail()}};
+const showPreview=$('toPreview').onclick;$('toPreview').onclick=()=>{takeNewEmail();showPreview()};
+
+// Fill the whole form from pasted spreadsheet cells or a CSV file.
+const COLUMNS={clientName:['client','clientname','company','companyname'],clientType:['clienttype'],contactPerson:['contactperson','contact','contactname'],contactNumber:['contactnumber','phone','cell'],clientEmail:['email','clientemail','emailaddress'],paymentType:['paymenttype'],serviceName:['service','servicename','project'],serviceDate:['servicedate','startdate'],serviceTime:['servicetime','starttime'],serviceLocation:['location','servicelocation','venue'],notes:['notes','instructions'],discount:['discount'],tax:['vat','tax'],description:['description','product','item'],quantity:['quantity','qty'],amount:['amount','price','unitprice'],itemNotes:['itemnotes','productnotes']};
+function parseTable(text){const first=text.split('\n')[0];const sep=first.includes('\t')?'\t':first.split(';').length>first.split(',').length?';':',';const rows=[[]];let v='',q=false;for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c==='"'&&text[i+1]==='"'){v+='"';i++}else if(c==='"')q=false;else v+=c}else if(c==='"'&&!v)q=true;else if(c===sep){rows.at(-1).push(v.trim());v=''}else if(c==='\n'){rows.at(-1).push(v.trim());v='';rows.push([])}else if(c!=='\r')v+=c}rows.at(-1).push(v.trim());return rows.filter(r=>r.some(Boolean))}
+const toDate=s=>{let m=/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(s),y,mo,d;if(m)[,y,mo,d]=m;else if(m=/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})$/.exec(s))[,d,mo,y]=m;else return'';if(y.length===2)y='20'+y;return`${y}-${mo.padStart(2,'0')}-${d.padStart(2,'0')}`};
+function fillClient(rows){
+  const get=k=>rows.map(r=>r[k]).find(Boolean)||'';
+  for(const id of ['clientName','contactPerson','contactNumber','serviceName','serviceLocation','notes','tax'])$(id).value=id==='tax'?(csvNumber(get(id))||''):get(id);
+  $('discount').value=csvNumber(get('discount'));
+  $('paymentType').value=/month/i.test(get('paymentType'))?'monthly':'once-off';
+  const type=get('clientType').toLowerCase(),opt=[...$('clientType').options].find(o=>o.value===type);if(opt)$('clientType').value=type;
+  $('serviceDate').value=toDate(get('serviceDate'));
+  const t=/^(\d{1,2})[:h](\d{2})/.exec(get('serviceTime'));$('serviceTime').value=t?`${t[1].padStart(2,'0')}:${t[2]}`:'';
+  const list=splitEmails(get('clientEmail'));emails=[];autoEmail=list[0]||'';$('clientEmail').value=autoEmail;addEmails(list.join(';'));
+  $('products').innerHTML='';
+  rows.filter(r=>r.description||r.amount).forEach(r=>addRow({description:r.description,quantity:csvNumber(r.quantity)||1,amount:csvNumber(r.amount),notes:r.itemNotes}));
+  if(!$('products').children.length)addRow();
+  updateTotal();
+  const missed=get('serviceDate')&&!$('serviceDate').value?' Please check the service date.':'';
+  $('pasteStatus').textContent=`Filled ${get('clientName')||get('contactPerson')}. Please check the details before continuing.${missed}`;
+}
+function importTable(text){
+  const [head,...body]=parseTable(text.replace(/^\uFEFF/,''));
+  const keys=(head||[]).map(h=>{const n=h.toLowerCase().replace(/[^a-z]/g,'');return Object.keys(COLUMNS).find(k=>COLUMNS[k].includes(n))});
+  if(!body.length||!(keys.includes('clientName')||keys.includes('contactPerson'))){$('pasteStatus').textContent='Include the heading row (with a Client column) and at least one row below it.';return}
+  // A row with no client name belongs to the client above it.
+  const groups=new Map();let current='';
+  for(const cells of body){const r={};keys.forEach((k,i)=>{if(k&&cells[i])r[k]=cells[i]});current=r.clientName||r.contactPerson||current;if(!groups.has(current))groups.set(current,[]);groups.get(current).push(r)}
+  const names=[...groups.keys()],pick=$('clientPick');
+  pick.classList.toggle('hidden',names.length<2);
+  pick.innerHTML='<option value="">Choose a client…</option>'+names.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join('');
+  pick.onchange=()=>{if(pick.value!=='')fillClient(groups.get(names[pick.value]))};
+  if(names.length<2)fillClient(groups.get(names[0]));else $('pasteStatus').textContent=`${names.length} clients found. Choose one above.`;
+}
+$('fillPaste').onclick=()=>importTable($('pasteData').value);
+$('fullCsvButton').onclick=()=>$('fullCsvFile').click();
+$('fullCsvFile').onchange=async e=>{const f=e.target.files[0];if(f)importTable(await f.text());e.target.value=''};
+$('csvTemplate').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['Client,Contact Person,Contact Number,Email,Payment Type,Service,Service Date,Service Time,Location,Notes,Discount,VAT,Description,Quantity,Amount,Item Notes\r\n'],{type:'text/csv'}));a.download='LINK-client-template.csv';a.click();URL.revokeObjectURL(a.href)};
