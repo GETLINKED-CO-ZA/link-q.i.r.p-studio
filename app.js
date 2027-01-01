@@ -99,9 +99,15 @@ function fillClient(rows){
   $('pasteStatus').textContent=`Filled ${get('clientName')||get('contactPerson')}. Please check the details before continuing.${missed}`;
 }
 function importTable(text){
-  const [head,...body]=parseTable(text.replace(/^\uFEFF/,''));
-  const keys=(head||[]).map(h=>{const n=h.toLowerCase().replace(/[^a-z]/g,'');return Object.keys(COLUMNS).find(k=>COLUMNS[k].includes(n))});
-  if(!body.length||!(keys.includes('clientName')||keys.includes('contactPerson'))){$('pasteStatus').textContent='Include the heading row (with a Client column) and at least one row below it.';return}
+  const table=parseTable(text.replace(/^\uFEFF/,''));
+  let [head,...body]=table;
+  let keys=(head||[]).map(h=>{const n=h.toLowerCase().replace(/[^a-z]/g,'');return Object.keys(COLUMNS).find(k=>COLUMNS[k].includes(n))});
+  // No heading row: read the cells in the template's column order.
+  if(keys.filter(Boolean).length<3){
+    if(!table.length||table[0].length<14){$('pasteStatus').textContent='Copy the whole row, from the Client column through to Amount.';return}
+    keys=Object.keys(COLUMNS);body=table;
+  }
+  if(!body.length||!(keys.includes('clientName')||keys.includes('contactPerson'))){$('pasteStatus').textContent='No client found. Copy from the row that has the client name.';return}
   // A row with no client name belongs to the client above it.
   const groups=new Map();let current='';
   for(const cells of body){const r={};keys.forEach((k,i)=>{if(k&&cells[i])r[k]=cells[i]});current=r.clientName||r.contactPerson||current;if(!groups.has(current))groups.set(current,[]);groups.get(current).push(r)}
@@ -111,6 +117,7 @@ function importTable(text){
   pick.onchange=()=>{if(pick.value!=='')fillClient(groups.get(names[pick.value]))};
   if(names.length<2)fillClient(groups.get(names[0]));else $('pasteStatus').textContent=`${names.length} clients found. Choose one above.`;
 }
+$('pasteData').addEventListener('paste',()=>setTimeout(()=>importTable($('pasteData').value)));
 $('fillPaste').onclick=()=>importTable($('pasteData').value);
 $('fullCsvButton').onclick=()=>$('fullCsvFile').click();
 $('fullCsvFile').onchange=async e=>{const f=e.target.files[0];if(f)importTable(await f.text());e.target.value=''};
