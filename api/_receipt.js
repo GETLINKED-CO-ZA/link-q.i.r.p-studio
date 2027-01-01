@@ -24,7 +24,7 @@ export async function sendReceipt(req,payId,payment){
   catch(e){if(/already exists/i.test(e.message))return;throw e}
   const paid=new Date(payment.paid_at||Date.now()).toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'});
   const amount=payment.amount/100;
-  const receipt={...p,type:'receipt',reference:`${p.reference}-R`,date:paid,payUrl:undefined,payLabel:undefined,
+  const receipt={...p,type:'receipt',reference:`${p.reference}-R`,date:paid,subject:labels.receipt,payUrl:undefined,payLabel:undefined,
     notes:`Paid: ${money(amount)} on ${shortDate(paid)} via Paystack.\nPayment for: ${p.reference}\nPaystack reference: ${payment.reference}`,
     message:`Thank you, we have received your payment of ${money(amount)} for ${p.reference}. Your receipt is attached.`};
   const sender={name:'GET LINK',email:process.env.BREVO_SENDER_EMAIL||'office@getlinked.co.za'};
